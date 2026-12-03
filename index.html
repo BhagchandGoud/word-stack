@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>trie word stack · hints &amp; lives</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a2a32 0%, #0f1a1f 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      padding: 16px;
+    }
+
+    .game-container {
+      background: #1e3a4b;
+      padding: 28px 22px 32px;
+      border-radius: 64px 64px 48px 48px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.1);
+      border-bottom: 8px solid #0d1e26;
+    }
+
+    .game-panel {
+      background: #2c4c5c;
+      border-radius: 48px 48px 32px 32px;
+      padding: 26px 22px 30px;
+      box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.4), 0 4px 0 #0e1e28;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #e6f7ff;
+      text-align: center;
+      text-shadow: 0 4px 0 #0b1b22, 0 0 12px #7fc1d9;
+      margin-top: -12px;
+      margin-bottom: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .level-badge {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #ffd966;
+      background: #1e3a4b;
+      display: inline-block;
+      padding: 6px 24px;
+      border-radius: 40px;
+      box-shadow: inset 0 3px 6px #0b1b22, 0 5px 0 #0e1e28;
+      letter-spacing: 1px;
+    }
+
+    .lives-badge {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #ff8a8a;
+      background: #1e3a4b;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 20px;
+      border-radius: 40px;
+      box-shadow: inset 0 3px 6px #0b1b22, 0 5px 0 #0e1e28;
+    }
+
+    .lives-badge .hearts {
+      letter-spacing: 2px;
+      font-size: 1.4rem;
+    }
+
+    .stack-area {
+      background: #122b36;
+      border-radius: 100px;
+      padding: 16px 18px;
+      margin-bottom: 24px;
+      box-shadow: inset 0 6px 8px #0a1a22, 0 4px 0 #0d1f29;
+    }
+
+    .stack-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      color: #bedeea;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      padding: 0 10px;
+    }
+
+    .stack-size-badge {
+      background: #1d3f4e;
+      padding: 4px 18px;
+      border-radius: 40px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #ffd966;
+      box-shadow: inset 0 2px 3px #0b1a22;
+    }
+
+    .stack-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 8px;
+      justify-content: center;
+      min-height: 64px;
+      padding: 6px 0;
+    }
+
+    .slot {
+      width: 56px;
+      height: 56px;
+      background: #203e4b;
+      border-radius: 18px;
+      box-shadow: inset 0 4px 6px #0b1c24, 0 4px 0 #0d222b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #f5f9ff;
+      transition: 0.1s ease;
+      text-transform: uppercase;
+      font-family: 'Courier New', monospace;
+    }
+
+    .slot.filled {
+      background: #4f8ea8;
+      box-shadow: inset 0 2px 8px #b1e6ff, 0 5px 0 #235363;
+      color: #03151d;
+      transform: scale(0.96);
+    }
+
+    .keywords-section {
+      background: #193d4b;
+      border-radius: 44px;
+      padding: 22px 18px 18px;
+      box-shadow: inset 0 3px 0 #2e6c82, 0 8px 0 #0d222b;
+    }
+
+    .keywords-title {
+      text-align: center;
+      font-weight: 600;
+      color: #b1dbe9;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      text-shadow: 0 2px 0 #0b1a1f;
+    }
+
+    .keyword-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .keyword-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 24px;
+      background: #d9eaf2;
+      border: none;
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #1e3c49;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 7px 0 #597b89, 0 8px 12px black;
+      cursor: pointer;
+      transition: 0.08s linear;
+      text-transform: uppercase;
+      font-family: 'Courier New', monospace;
+      padding-bottom: 6px;
+      line-height: 1;
+      position: relative;
+    }
+
+    .keyword-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #597b89, 0 8px 12px black;
+    }
+
+    .keyword-btn.used {
+      opacity: 0.25;
+      pointer-events: none;
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #3b5a66;
+      filter: grayscale(0.6);
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      background: #eece6d;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 40px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      color: #1b2d36;
+      text-transform: uppercase;
+      box-shadow: 0 8px 0 #a07d2c, 0 5px 15px black;
+      cursor: pointer;
+      transition: 0.1s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #a07d2c, 0 5px 15px black;
+    }
+
+    .action-btn.secondary {
+      background: #7ea6b8;
+      box-shadow: 0 8px 0 #416370;
+      color: #0b1f28;
+    }
+
+    .action-btn.hint-btn {
+      background: #e9b84c;
+      box-shadow: 0 8px 0 #a0742c;
+    }
+
+    .action-btn.hint-btn:disabled {
+      opacity: 0.5;
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #a0742c;
+      pointer-events: none;
+      filter: grayscale(0.5);
+    }
+
+    .message {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 2.4rem;
+      padding: 10px 14px;
+      border-radius: 60px;
+      background: #0e262f;
+      color: #d4edf8;
+      box-shadow: inset 0 3px 8px #061117;
+      letter-spacing: 0.5px;
+    }
+
+    .message.valid {
+      background: #256f4a;
+      color: #e4ffe4;
+      box-shadow: inset 0 3px 8px #0c3822;
+    }
+
+    .message.invalid {
+      background: #8e3b3b;
+      color: #ffe2e2;
+      box-shadow: inset 0 3px 8px #3d1515;
+    }
+
+    /* popup overlay */
+    .popup-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.2s;
+    }
+
+    .popup-box {
+      background: #1e3a4b;
+      padding: 34px 40px;
+      border-radius: 80px;
+      box-shadow: 0 20px 40px black, inset 0 0 0 2px #427b92;
+      text-align: center;
+      max-width: 90vw;
+      animation: popIn 0.25s cubic-bezier(0.18, 1.2, 0.6, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .popup-box h2 {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      text-shadow: 0 4px 0 #0b1b22;
+    }
+
+    .popup-box .word-show {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #ffd966;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      margin: 16px 0;
+      font-family: 'Courier New', monospace;
+      text-shadow: 0 4px 0 #4a3500;
+    }
+
+    .popup-box p {
+      font-size: 1.2rem;
+      color: #c6e2f0;
+      margin-bottom: 24px;
+    }
+
+    .popup-btn {
+      background: #eece6d;
+      border: none;
+      padding: 16px 48px;
+      border-radius: 40px;
+      font-weight: 800;
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      color: #1b2d36;
+      text-transform: uppercase;
+      box-shadow: 0 8px 0 #a07d2c, 0 5px 15px black;
+      cursor: pointer;
+      transition: 0.1s ease;
+      margin-top: 8px;
+    }
+
+    .popup-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #a07d2c, 0 5px 15px black;
+    }
+
+    .popup-btn.reset-btn {
+      background: #7ea6b8;
+      box-shadow: 0 8px 0 #416370;
+      color: #0b1f28;
+    }
+
+    /* hint modal (similar overlay but with close) */
+    .hint-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1100;
+      backdrop-filter: blur(6px);
+    }
+
+    .hint-box {
+      background: #1f475a;
+      padding: 34px 40px;
+      border-radius: 60px;
+      box-shadow: 0 20px 40px black, inset 0 0 0 2px #72b6d0;
+      text-align: center;
+      max-width: 90vw;
+      animation: popIn 0.25s cubic-bezier(0.18, 1.2, 0.6, 1);
+    }
+
+    .hint-box h3 {
+      font-size: 1.8rem;
+      color: #ffd966;
+      text-shadow: 0 3px 0 #2e3f1e;
+      margin-bottom: 12px;
+    }
+
+    .hint-box .proverb {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #e3f2fd;
+      padding: 20px 10px;
+      margin: 16px 0;
+      line-height: 1.5;
+      font-style: italic;
+      text-shadow: 0 2px 0 #0b1b22;
+      letter-spacing: 0.5px;
+    }
+
+    .hint-box .meaning {
+      font-size: 1rem;
+      color: #b0d4e4;
+      margin-bottom: 24px;
+      letter-spacing: 0.5px;
+    }
+
+    @media (max-width: 500px) {
+      .game-panel { padding: 20px 12px; }
+      .keyword-btn { width: 52px; height: 52px; font-size: 1.7rem; }
+      .slot { width: 46px; height: 46px; font-size: 1.6rem; }
+      .action-btn { padding: 12px 14px; font-size: 0.85rem; }
+      .popup-box { padding: 28px 22px; }
+      .popup-box h2 { font-size: 1.6rem; }
+      .popup-box .word-show { font-size: 2.2rem; }
+      .hint-box { padding: 24px 20px; }
+      .hint-box .proverb { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <div class="game-panel">
+    <h1>⚡ WORD STACK ⚡</h1>
+
+    <div class="top-bar">
+      <div class="level-badge" id="levelDisplay">LEVEL 1 · length 3</div>
+      <div class="lives-badge">
+        <span class="hearts" id="livesDisplay">❤️❤️❤️</span>
+      </div>
+    </div>
+
+    <!-- stack display -->
+    <div class="stack-area">
+      <div class="stack-label">
+        <span>📚 STACK</span>
+        <span class="stack-size-badge" id="stackSizeBadge">3</span>
+      </div>
+      <div id="stackSlots" class="stack-slots">
+        <!-- dynamically filled slots -->
+      </div>
+    </div>
+
+    <!-- keyword buttons -->
+    <div class="keywords-section">
+      <div class="keywords-title">🔑 KEYWORDS</div>
+      <div id="keywordGrid" class="keyword-grid">
+        <!-- JS will populate -->
+      </div>
+
+      <div class="action-bar">
+        <button id="hintBtn" class="action-btn hint-btn"><span>💡</span> HINT</button>
+        <button id="resetBtn" class="action-btn secondary"><span>⟲</span> RESET</button>
+      </div>
+    </div>
+
+    <div id="messageBox" class="message">select keywords to fill the stack</div>
+  </div>
+</div>
+
+<!-- popup overlay (level complete / fail) -->
+<div id="popupOverlay" class="popup-overlay" style="display: none;">
+  <div class="popup-box" id="popupBox">
+    <!-- dynamic content -->
+  </div>
+</div>
+
+<!-- hint overlay (proverb) -->
+<div id="hintOverlay" class="hint-overlay" style="display: none;">
+  <div class="hint-box" id="hintBox">
+    <!-- dynamic content -->
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- TRIE ----------
+    class TrieNode {
+      constructor() { this.children = new Map(); this.isWord = false; }
+    }
+    class Trie {
+      constructor() { this.root = new TrieNode(); }
+      insert(word) {
+        let node = this.root;
+        for (const ch of word.toLowerCase()) {
+          if (!node.children.has(ch)) node.children.set(ch, new TrieNode());
+          node = node.children.get(ch);
+        }
+        node.isWord = true;
+      }
+      search(word) {
+        let node = this.root;
+        for (const ch of word.toLowerCase()) {
+          if (!node.children.has(ch)) return false;
+          node = node.children.get(ch);
+        }
+        return node.isWord;
+      }
+    }
+
+    // ---------- DICTIONARY ----------
+    const trie = new Trie();
+    const DICTIONARY = [
+      "cat","dog","car","bar","bat","ate","tea","eat","rat","tar","arc","are","art","tab","bad","bed","bee","cab","dab","den",
+      "end","fan","far","fat","fit","gap","get","got","hat","hit","hot","jar","jet","job","jog","key","kit","lab","lap","leg",
+      "let","lid","lip","log","lot","low","map","mat","men","met","nap","net","new","nod","nor","not","now","nut","oak","oat",
+      "odd","off","oil","old","one","opt","ore","our","out","owe","owl","own","pal","pan","pat","pay","pea","peg","pen","pet",
+      "pie","pig","pin","pit","pod","pop","pot","put","rag","ram","ran","rap","rat","raw","ray","red","rib","rid","rig","rim",
+      "rip","rob","rod","roe","rot","row","rub","rug","run","rut","sad","sap","sat","saw","say","sea","see","set","sew","she",
+      "shy","sin","sip","sir","sit","six","ski","sky","sly","sob","sod","son","sow","soy","spa","spy","sub","sue","sum","sun",
+      "tab","tag","tan","tap","tar","tax","tea","ten","the","thy","tie","tin","tip","toe","ton","too","top","tow","toy","try",
+      "tub","tug","two","urn","use","van","vat","vet","via","vie","vow","wad","wag","war","was","way","web","wed","wee","wet",
+      "who","why","wig","win","wit","woe","wok","won","woo","wow","yak","yam","yap","yaw","yea","yen","yes","yet","yew","you",
+      "zap","zip","zoo",
+      // 4-5 letter words
+      "able","acid","aged","also","area","army","away","baby","back","ball","band","bank","base","bath","bear","beat","been","beer",
+      "bell","belt","best","bill","bird","blue","boat","body","bomb","bond","bone","book","boot","born","boss","both","bowl","bulk",
+      "burn","bush","busy","cake","call","calm","came","camp","card","care","case","cash","cast","cell","chat","chip","city","club",
+      "coal","coat","code","cold","come","cook","cool","cope","copy","core","cost","crew","crop","dark","data","date","dawn","days",
+      "dead","deal","dean","dear","debt","deep","deny","desk","dial","diet","disc","disk","does","done","door","dose","down","draw",
+      "drew","drop","drug","dual","duke","dust","duty","each","earn","ease","east","easy","edge","else","even","ever","face","fact",
+      "fail","fair","fall","farm","fast","fate","fear","feed","feel","feet","fell","felt","file","fill","film","find","fine","fire",
+      "firm","fish","five","flat","flow","food","foot","ford","form","fort","four","free","from","fuel","full","fund","gain","game",
+      "gate","gave","gear","gene","gift","girl","give","glad","goal","goes","gold","golf","gone","good","gray","grew","grey","grow",
+      "gulf","hair","half","hall","hand","hang","hard","harm","hate","have","head","hear","heat","held","hell","help","here","hero",
+      "high","hill","hire","hold","hole","holy","home","hope","host","hour","huge","hung","hunt","hurt","idea","inch","into","iron",
+      "item","jack","jane","jean","john","join","jump","jury","just","keen","keep","kent","kept","kick","kill","kind","king","knee",
+      "knew","know","lack","lady","laid","lake","land","lane","last","late","lead","left","less","life","lift","like","line","link",
+      "list","live","load","loan","lock","long","look","lord","lose","loss","lost","love","luck","made","mail","main","make","male",
+      "many","mark","mass","matt","meal","mean","meat","meet","menu","mere","mike","mile","milk","mill","mind","mine","miss","mode",
+      "mood","moon","more","most","move","much","must","name","navy","near","neck","need","news","next","nice","nine","none","nose",
+      "note","novel","odds","once","only","onto","open","oral","over","pace","pack","page","paid","pain","pair","palm","park","part",
+      "pass","past","path","peak","pick","pink","pipe","plan","play","plus","poem","poet","pole","poll","pool","poor","port","post",
+      "pull","pure","push","race","rail","rain","rank","rare","rate","read","real","rear","rely","rent","rest","rice","rich","ride",
+      "ring","rise","risk","road","rock","role","roll","roof","room","root","rose","rule","rush","safe","said","sale","salt","same",
+      "sand","save","seat","seed","seek","seem","seen","self","sell","send","sent","sept","ship","shop","shot","show","shut","sick",
+      "side","sign","silk","sing","sink","site","size","skin","slip","slow","snow","soft","soil","sold","sole","some","song","soon",
+      "sort","soul","spot","star","stay","step","stop","such","suit","sure","take","tale","talk","tall","tank","tape","task","team",
+      "tear","tell","tend","term","test","than","that","them","then","they","thin","this","thus","till","time","tiny","told","toll",
+      "tone","tony","took","tool","tour","town","tree","trip","true","tube","turn","twin","type","unit","upon","used","user","vary",
+      "vast","very","vice","view","vote","wage","wait","wake","walk","wall","want","ward","warm","warn","wash","wave","ways","weak",
+      "wear","week","well","went","were","west","what","when","whom","wide","wife","wild","will","wind","wine","wing","wire","wise",
+      "wish","with","wood","word","wore","work","yard","yeah","year","your","zero","zone"
+    ];
+    DICTIONARY.forEach(w => trie.insert(w));
+
+    // ---------- PROVERB / IDIOM HINTS ----------
+    // Each entry: text (English proverb/idiom) + optional meaning
+    const HINTS = [
+      { text: "A cat may look at a king.", meaning: "Even the lowly have rights." },
+      { text: "Every dog has its day.", meaning: "Everyone gets a chance." },
+      { text: "Let the cat out of the bag.", meaning: "Reveal a secret." },
+      { text: "Birds of a feather flock together.", meaning: "Similar people stick together." },
+      { text: "The early bird catches the worm.", meaning: "Success comes to the prepared." },
+      { text: "A stitch in time saves nine.", meaning: "Prevention is better than cure." },
+      { text: "Don't count your chickens before they hatch.", meaning: "Don't assume success too soon." },
+      { text: "Once bitten, twice shy.", meaning: "Learned caution from experience." },
+      { text: "Strike while the iron is hot.", meaning: "Act at the right moment." },
+      { text: "Too many cooks spoil the broth.", meaning: "Too many helpers cause confusion." },
+      { text: "All that glitters is not gold.", meaning: "Appearances can be deceiving." },
+      { text: "A rolling stone gathers no moss.", meaning: "Constant change prevents growth." },
+      { text: "The pen is mightier than the sword.", meaning: "Words are powerful." },
+      { text: "Actions speak louder than words.", meaning: "Deeds matter more than promises." },
+      { text: "Rome wasn't built in a day.", meaning: "Great things take time." },
+      { text: "When in Rome, do as the Romans do.", meaning: "Adapt to local customs." },
+      { text: "Don't put all your eggs in one basket.", meaning: "Diversify your risks." },
+      { text: "Look before you leap.", meaning: "Think before acting." },
+      { text: "The grass is always greener on the other side.", meaning: "People envy others." },
+      { text: "Every cloud has a silver lining.", meaning: "There is hope in every bad situation." },
+      { text: "A picture is worth a thousand words.", meaning: "Images convey more than text." },
+      { text: "Practice makes perfect.", meaning: "Repetition improves skill." },
+      { text: "Better late than never.", meaning: "Doing something late is better than not at all." },
+      { text: "Honesty is the best policy.", meaning: "Truthfulness pays off." },
+      { text: "Two heads are better than one.", meaning: "Collaboration helps." },
+      { text: "An apple a day keeps the doctor away.", meaning: "Healthy habits prevent illness." },
+      { text: "The cat is out of the bag.", meaning: "The secret is revealed." },
+      { text: "Break the ice.", meaning: "Start a conversation." },
+      { text: "Hit the nail on the head.", meaning: "Describe exactly the right thing." },
+      { text: "Piece of cake.", meaning: "Something very easy." },
+      { text: "Under the weather.", meaning: "Feeling unwell." },
+      { text: "Let sleeping dogs lie.", meaning: "Don't stir up old troubles." },
+      { text: "The ball is in your court.", meaning: "It's your turn to act." },
+      { text: "Barking up the wrong tree.", meaning: "Pursuing a mistaken line of thought." },
+      { text: "Bite the bullet.", meaning: "Face a difficult situation bravely." },
+      { text: "Curiosity killed the cat.", meaning: "Being too inquisitive can be dangerous." },
+      { text: "Don't judge a book by its cover.", meaning: "Don't judge by appearance." },
+      { text: "Kill two birds with one stone.", meaning: "Achieve two goals with one action." },
+      { text: "See eye to eye.", meaning: "Agree completely." },
+      { text: "Sit on the fence.", meaning: "Remain neutral." },
+      { text: "Speak of the devil.", meaning: "Someone you were just talking about appears." },
+      { text: "The best of both worlds.", meaning: "Enjoy two advantages at once." },
+      { text: "Throw in the towel.", meaning: "Give up." },
+      { text: "Time flies when you're having fun.", meaning: "Enjoyable time passes quickly." },
+      { text: "You can't have your cake and eat it too.", meaning: "You can't have everything." },
+      { text: "A leopard cannot change its spots.", meaning: "People don't change their nature." },
+      { text: "Fortune favours the bold.", meaning: "Courage brings rewards." },
+      { text: "Great minds think alike.", meaning: "Smart people often agree." },
+      { text: "Haste makes waste.", meaning: "Rushing leads to mistakes." },
+      { text: "If it ain't broke, don't fix it.", meaning: "Don't interfere with what works." },
+      { text: "It takes two to tango.", meaning: "Some actions need two people." },
+      { text: "Laughter is the best medicine.", meaning: "Humor heals." },
+      { text: "Necessity is the mother of invention.", meaning: "Need drives creativity." },
+      { text: "No pain, no gain.", meaning: "Effort is required for success." },
+      { text: "Out of sight, out of mind.", meaning: "Absence makes you forget." },
+      { text: "People who live in glass houses shouldn't throw stones.", meaning: "Don't criticize if you have faults." },
+      { text: "Silence is golden.", meaning: "Sometimes it's best to say nothing." },
+      { text: "The early bird gets the worm.", meaning: "First come, first served." },
+      { text: "There's no place like home.", meaning: "Home is the best place." },
+      { text: "Two wrongs don't make a right.", meaning: "Revenge is not justified." },
+      { text: "When the going gets tough, the tough get going.", meaning: "Strong people persevere." },
+      { text: "You reap what you sow.", meaning: "Actions have consequences." },
+      { text: "A journey of a thousand miles begins with a single step.", meaning: "Big tasks start small." },
+      { text: "A bird in the hand is worth two in the bush.", meaning: "A sure thing is better than a gamble." },
+      { text: "All good things come to an end.", meaning: "Nothing lasts forever." },
+      { text: "All's fair in love and war.", meaning: "Anything goes in certain situations." },
+      { text: "An ounce of prevention is worth a pound of cure.", meaning: "Prevent problems before they start." },
+      { text: "As you make your bed, so you must lie in it.", meaning: "You must accept the consequences of your actions." },
+      { text: "Beauty is in the eye of the beholder.", meaning: "What is beautiful is subjective." },
+      { text: "Beggars can't be choosers.", meaning: "When in need, accept what is offered." },
+      { text: "Charity begins at home.", meaning: "Care for your family first." },
+      { text: "Cleanliness is next to godliness.", meaning: "Being clean is a virtue." },
+      { text: "Don't cross the bridge till you come to it.", meaning: "Don't worry about future problems." },
+      { text: "Don't put the cart before the horse.", meaning: "Do things in the right order." },
+      { text: "Easy come, easy go.", meaning: "Things gained easily are lost easily." },
+      { text: "Every man has his price.", meaning: "Everyone can be persuaded with the right incentive." },
+      { text: "Familiarity breeds contempt.", meaning: "Knowing someone too well can lead to disrespect." },
+      { text: "First come, first served.", meaning: "Priority given to those who arrive first." },
+      { text: "Forewarned is forearmed.", meaning: "Knowing about a problem helps you prepare." },
+      { text: "He who hesitates is lost.", meaning: "Delaying can lead to missed opportunities." },
+      { text: "If the cap fits, wear it.", meaning: "If a description applies to you, accept it." },
+      { text: "Ignorance is bliss.", meaning: "Not knowing can be a blessing." },
+      { text: "It never rains but it pours.", meaning: "Problems come in bunches." },
+      { text: "It's no use crying over spilt milk.", meaning: "Don't regret what can't be changed." },
+      { text: "Let bygones be bygones.", meaning: "Forget past disagreements." },
+      { text: "Many hands make light work.", meaning: "With more people, tasks are easier." },
+      { text: "Money doesn't grow on trees.", meaning: "Money is not easy to obtain." },
+      { text: "Money is the root of all evil.", meaning: "Greed for money causes problems." },
+      { text: "Never judge by appearances.", meaning: "Looks can be misleading." },
+      { text: "No news is good news.", meaning: "If you don't hear anything, things are probably fine." },
+      { text: "One man's meat is another man's poison.", meaning: "People have different tastes." },
+      { text: "Possession is nine points of the law.", meaning: "Owning something gives you an advantage." },
+      { text: "Prevention is better than cure.", meaning: "Avoid problems instead of fixing them." },
+      { text: "The coast is clear.", meaning: "There is no danger or obstacle." },
+      { text: "The end justifies the means.", meaning: "If the result is good, the methods don't matter." },
+      { text: "The wish is father to the thought.", meaning: "We believe what we want to believe." },
+      { text: "There are two sides to every question.", meaning: "Every issue has multiple perspectives." },
+      { text: "There's safety in numbers.", meaning: "Being in a group reduces risk." },
+      { text: "Think before you speak.", meaning: "Consider your words carefully." },
+      { text: "Those who live by the sword die by the sword.", meaning: "Violence begets violence." },
+      { text: "Tomorrow is another day.", meaning: "There is always a new opportunity." },
+      { text: "Truth is stranger than fiction.", meaning: "Real life can be more surprising than stories." },
+      { text: "Variety is the spice of life.", meaning: "Change makes life interesting." },
+      { text: "Waste not, want not.", meaning: "Don't waste, and you won't lack." },
+      { text: "What's done is done.", meaning: "You can't change the past." },
+      { text: "When the cat's away, the mice will play.", meaning: "People misbehave when authority is absent." },
+      { text: "Where there's a will, there's a way.", meaning: "Determination leads to solutions." },
+      { text: "You can lead a horse to water, but you can't make it drink.", meaning: "You can offer help, but can't force acceptance." },
+      { text: "You can't make an omelette without breaking eggs.", meaning: "Achieving something requires sacrifice." },
+      { text: "You can't teach an old dog new tricks.", meaning: "It's hard to change long-established habits." },
+    ];
+
+    // ---------- GAME STATE ----------
+    let level = 1;
+    let stackSize = 3;
+    let stack = [];
+    let keywordLetters = [];
+    let usedKeywordIndices = new Set();
+    let currentTargetWord = '';
+    let lives = 3;                         // lives per level
+    let hintsRemaining = 3;                // hint uses per level
+    let hintUsedForCurrentLevel = false;   // flag: used hint already for this level? (for display)
+    let hintIndex = 0;                     // rotating index to avoid same hint every time
+
+    // DOM
+    const stackSlotsEl = document.getElementById('stackSlots');
+    const keywordGridEl = document.getElementById('keywordGrid');
+    const stackSizeBadge = document.getElementById('stackSizeBadge');
+    const levelDisplay = document.getElementById('levelDisplay');
+    const livesDisplay = document.getElementById('livesDisplay');
+    const messageBox = document.getElementById('messageBox');
+    const resetBtn = document.getElementById('resetBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const popupOverlay = document.getElementById('popupOverlay');
+    const popupBox = document.getElementById('popupBox');
+    const hintOverlay = document.getElementById('hintOverlay');
+    const hintBox = document.getElementById('hintBox');
+
+    // ---------- HELPERS ----------
+    function updateLivesDisplay() {
+      const full = '❤️'.repeat(lives);
+      const empty = '🖤'.repeat(3 - lives);
+      livesDisplay.textContent = full + empty;
+    }
+
+    function updateHintButtonState() {
+      // disable if no hints remaining or level already hinted? (we allow multiple hints per level? we'll allow up to 3 per level)
+      // Actually hintsRemaining is per level, so we disable if hintsRemaining <= 0
+      hintBtn.disabled = (hintsRemaining <= 0);
+    }
+
+    // ---------- KEYWORD GENERATOR ----------
+    function generateKeywordsForWord(targetWord) {
+      const letters = targetWord.split('');
+      const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+      const extraCount = Math.floor(Math.random() * 3) + 2;
+      for (let i = 0; i < extraCount; i++) {
+        letters.push(alphabet[Math.floor(Math.random() * 26)]);
+      }
+      // shuffle
+      for (let i = letters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [letters[i], letters[j]] = [letters[j], letters[i]];
+      }
+      return letters.map(ch => ch.toUpperCase());
+    }
+
+    function pickTargetWord(length) {
+      const candidates = DICTIONARY.filter(w => w.length === length);
+      if (candidates.length === 0) return length === 3 ? 'cat' : 'able';
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    // ---------- LEVEL SETUP ----------
+    function setupLevel() {
+      currentTargetWord = pickTargetWord(stackSize);
+      keywordLetters = generateKeywordsForWord(currentTargetWord);
+      stack = [];
+      usedKeywordIndices.clear();
+      lives = 3;
+      hintsRemaining = 3;
+      hintUsedForCurrentLevel = false;
+      updateLivesDisplay();
+      updateHintButtonState();
+      renderStackSlots();
+      renderKeywords();
+      setMessage(`level ${level} · build a ${stackSize}-letter word`);
+      popupOverlay.style.display = 'none';
+      hintOverlay.style.display = 'none';
+    }
+
+    // ---------- RENDER ----------
+    function renderStackSlots() {
+      stackSlotsEl.innerHTML = '';
+      for (let i = 0; i < stackSize; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+        if (i < stack.length) {
+          slot.textContent = stack[i].toUpperCase();
+          slot.classList.add('filled');
+        } else {
+          slot.textContent = '·';
+        }
+        stackSlotsEl.appendChild(slot);
+      }
+      stackSizeBadge.textContent = stackSize;
+      levelDisplay.textContent = `LEVEL ${level} · length ${stackSize}`;
+    }
+
+    function renderKeywords() {
+      keywordGridEl.innerHTML = '';
+      keywordLetters.forEach((letter, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'keyword-btn';
+        btn.textContent = letter;
+        if (usedKeywordIndices.has(idx)) btn.classList.add('used');
+        btn.dataset.index = idx;
+        btn.dataset.letter = letter;
+        btn.addEventListener('click', () => onKeywordClick(idx, letter));
+        keywordGridEl.appendChild(btn);
+      });
+    }
+
+    // ---------- INTERACTION ----------
+    function onKeywordClick(index, letter) {
+      if (stack.length >= stackSize) return;
+      if (usedKeywordIndices.has(index)) return;
+
+      stack.push(letter.toLowerCase());
+      usedKeywordIndices.add(index);
+      renderStackSlots();
+      renderKeywords();
+      setMessage('');
+
+      if (stack.length === stackSize) {
+        setTimeout(() => performCheck(), 120);
+      }
+    }
+
+    function performCheck() {
+      if (stack.length !== stackSize) return;
+      const word = stack.join('').toLowerCase();
+      const isValid = trie.search(word);
+
+      if (isValid) {
+        // correct → show success popup
+        showSuccessPopup(word);
+        setMessage(`✅ "${word.toUpperCase()}" is a valid word!`, true);
+      } else {
+        // wrong → reduce lives
+        lives = Math.max(0, lives - 1);
+        updateLivesDisplay();
+
+        if (lives <= 0) {
+          // game over → show fail popup with restart level
+          showGameOverPopup(word);
+          setMessage(`❌ out of lives! the word was: ${currentTargetWord.toUpperCase()}`, false, true);
+        } else {
+          // still alive: show fail popup to restart level or try again? We'll show popup with restart option
+          showFailPopup(word);
+          setMessage(`❌ not valid. lives left: ${lives}`, false, true);
+        }
+      }
+    }
+
+    // ---------- POPUPS ----------
+    function showSuccessPopup(word) {
+      popupBox.innerHTML = `
+        <h2>🎉 CORRECT!</h2>
+        <div class="word-show">${word.toUpperCase()}</div>
+        <p>level ${level} complete</p>
+        <button class="popup-btn" id="nextLevelBtn">NEXT LEVEL →</button>
+      `;
+      popupOverlay.style.display = 'flex';
+
+      document.getElementById('nextLevelBtn').addEventListener('click', () => {
+        level += 1;
+        stackSize += 1;
+        setupLevel();
+      });
+    }
+
+    function showFailPopup(word) {
+      popupBox.innerHTML = `
+        <h2>❌ WRONG</h2>
+        <div class="word-show">${word.toUpperCase()}</div>
+        <p>lives left: ${lives} / 3</p>
+        <button class="popup-btn reset-btn" id="retryLevelBtn">TRY AGAIN (keep lives)</button>
+      `;
+      popupOverlay.style.display = 'flex';
+
+      document.getElementById('retryLevelBtn').addEventListener('click', () => {
+        // retry same level: clear stack, regenerate keywords but keep lives & level
+        stack = [];
+        usedKeywordIndices.clear();
+        keywordLetters = generateKeywordsForWord(currentTargetWord);
+        renderStackSlots();
+        renderKeywords();
+        popupOverlay.style.display = 'none';
+        setMessage(`try again · lives left: ${lives}`);
+      });
+    }
+
+    function showGameOverPopup(word) {
+      popupBox.innerHTML = `
+        <h2>💔 GAME OVER</h2>
+        <div class="word-show">${currentTargetWord.toUpperCase()}</div>
+        <p>the correct word was above. you ran out of lives.</p>
+        <button class="popup-btn reset-btn" id="restartLevelBtn">RESTART LEVEL</button>
+      `;
+      popupOverlay.style.display = 'flex';
+
+      document.getElementById('restartLevelBtn').addEventListener('click', () => {
+        // restart same level with fresh lives
+        lives = 3;
+        updateLivesDisplay();
+        stack = [];
+        usedKeywordIndices.clear();
+        keywordLetters = generateKeywordsForWord(currentTargetWord);
+        renderStackSlots();
+        renderKeywords();
+        popupOverlay.style.display = 'none';
+        setMessage(`restarted level ${level} · lives: 3`);
+      });
+    }
+
+    // ---------- HINT SYSTEM ----------
+    function showHint() {
+      if (hintsRemaining <= 0) return;
+      // pick a proverb, rotate to avoid immediate repeat
+      const hint = HINTS[hintIndex % HINTS.length];
+      hintIndex++;
+
+      // reduce hints
+      hintsRemaining--;
+      updateHintButtonState();
+
+      // Build hint popup content
+      hintBox.innerHTML = `
+        <h3>💡 HINT (${hintsRemaining} left)</h3>
+        <div class="proverb">“${hint.text}”</div>
+        <div class="meaning">${hint.meaning || ''}</div>
+        <button class="popup-btn" id="closeHintBtn" style="padding: 12px 32px; font-size: 1rem;">GOT IT</button>
+      `;
+      hintOverlay.style.display = 'flex';
+
+      document.getElementById('closeHintBtn').addEventListener('click', () => {
+        hintOverlay.style.display = 'none';
+      });
+
+      setMessage(`💡 hint used · ${hintsRemaining} hints left for this level`);
+    }
+
+    // ---------- RESET ----------
+    function resetGame() {
+      level = 1;
+      stackSize = 3;
+      setupLevel();
+    }
+
+    // ---------- MESSAGE ----------
+    function setMessage(text, isValid = false, isInvalid = false) {
+      messageBox.textContent = text;
+      messageBox.classList.remove('valid', 'invalid');
+      if (isValid) messageBox.classList.add('valid');
+      if (isInvalid) messageBox.classList.add('invalid');
+    }
+
+    // ---------- INIT ----------
+    function init() {
+      setupLevel();
+      resetBtn.addEventListener('click', resetGame);
+      hintBtn.addEventListener('click', showHint);
+      // close hint on overlay click (but not on box)
+      hintOverlay.addEventListener('click', (e) => {
+        if (e.target === hintOverlay) hintOverlay.style.display = 'none';
+      });
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
